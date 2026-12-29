@@ -86,6 +86,7 @@
     <img src="logo.jpg" alt="Logo Ma Folie et Moi by Marie">
     <div><h1>Ma Folie et Moi</h1><p>Espace Marie · cartes de fidélité</p></div>
     <div class="right actions" id="top-actions" hidden>
+      <button class="btn solid small" id="btn-invite" type="button">Lien d'inscription</button>
       <button class="btn small" id="btn-notif" type="button">Notifications</button>
       <a class="btn ghost small" href="affiche.html">Affiche QR</a>
       <button class="btn ghost small" id="btn-settings" type="button">Réglages</button>
@@ -147,6 +148,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="config.js"></script>
 <script src="agenda.js" defer></script>
 <script>
@@ -285,6 +287,7 @@ $("bdays").addEventListener("click", (e) => { const b = e.target.closest("[data-
 $("search").addEventListener("input", (e) => { S.query = e.target.value; render(); });
 $("btn-new").onclick = () => openForm(null);
 $("btn-settings").onclick = () => { S.sheet = "settings"; renderSheet(); };
+$("btn-invite").onclick = () => { S.sheet = "invite"; renderSheet(); };
 
 /* ---------- Fiches ---------- */
 function closeSheet() { S.sheet = null; S.openId = null; S.formId = null; S.confirming = false; $("layer").innerHTML = ""; }
@@ -331,6 +334,7 @@ function renderSheet() {
       <button class="btn ghost" type="button" data-act="back">Fermer</button></div>`;
   } else if (S.sheet === "form") layer.innerHTML = formSheet();
   else if (S.sheet === "settings") layer.innerHTML = settingsSheet();
+  else if (S.sheet === "invite") layer.innerHTML = inviteSheet();
   else { closeSheet(); return; }
   S.pop = -1;
   const f = layer.querySelector("form"); if (f) f.addEventListener("submit", onSubmit);
@@ -361,6 +365,22 @@ function clientSheet(c) {
     ${S.confirming
       ? `<div class="confirm"><p>Supprimer la carte de ${esc(fullName(c))} ? Ses passages et son historique seront perdus.</p><div class="actions"><button class="btn danger" type="button" data-act="delete-yes">Supprimer définitivement</button><button class="btn ghost" type="button" data-act="delete-no">Garder</button></div></div>`
       : `<div class="actions"><button class="btn ghost small" type="button" data-act="edit">Modifier la fiche</button><button class="btn danger small" type="button" data-act="delete">Supprimer</button></div>`}`);
+}
+
+// Lien d'inscription : ouvre directement le formulaire « Créer ma carte »
+const inviteUrl = () => MF_CONFIG.siteUrl + "?creer";
+function inviteSheet() {
+  const canShare = !!navigator.share;
+  return shell("Lien d'inscription", "Pour qu'une cliente crée sa carte", `
+    <p class="note">Envoyez ce lien par SMS, WhatsApp, Instagram ou e-mail : il ouvre directement le formulaire de création de carte.</p>
+    <input class="field" id="invite-url" readonly value="${esc(inviteUrl())}" aria-label="Lien d'inscription">
+    <div class="actions">
+      ${canShare ? `<button class="btn solid" type="button" data-act="share-link">Partager le lien</button>` : ""}
+      <button class="btn ${canShare ? "" : "solid"}" type="button" data-act="copy-link">Copier le lien</button>
+    </div>
+    <div><p class="section-label">QR code à faire scanner</p>
+      <div style="width:min(220px,60vw);border-radius:12px;overflow:hidden;border:2px solid var(--gold)">${MF.qrSvg(inviteUrl())}</div>
+      <p class="note" style="margin-top:8px">La cliente le scanne avec l'appareil photo de son téléphone. L'affiche à imprimer reste disponible : <a href="affiche.html" style="color:var(--gold)">Affiche QR</a>.</p></div>`);
 }
 
 function formSheet() {
@@ -431,6 +451,16 @@ $("layer").addEventListener("click", async (e) => {
   if (act === "book") { const id = c.id; closeSheet(); if (window.Agenda) window.Agenda.newFor(id); return; }
   if (act === "open-rdv") { const id = b.dataset.rdv, start = b.dataset.start; closeSheet(); if (window.Agenda) window.Agenda.openAt(id, start); return; }
   if (act === "open-req") { closeSheet(); nav("requests"); return; }
+  if (act === "copy-link") {
+    try { await navigator.clipboard.writeText(inviteUrl()); MF.toast("Lien copié : collez-le dans un SMS, WhatsApp ou Instagram"); }
+    catch { const i = $("invite-url"); i.select(); MF.toast("Lien sélectionné : copiez-le"); }
+    return;
+  }
+  if (act === "share-link") {
+    try { await navigator.share({ title: "Ma Folie et Moi", text: "Créez votre carte de fidélité Ma Folie et Moi :", url: inviteUrl() }); }
+    catch (err) { if (!err || err.name !== "AbortError") MF.toast("Partage indisponible : utilisez « Copier le lien »"); }
+    return;
+  }
   if (act === "edit") return openForm(c.id);
   if (act === "delete") { S.confirming = true; return renderSheet(); }
   if (act === "delete-no") { S.confirming = false; return renderSheet(); }

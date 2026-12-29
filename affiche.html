@@ -74,7 +74,8 @@
   let path = "";
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) path += `M${c} ${r}h1v1h-1z`;
   document.getElementById("qr").innerHTML = `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect width="${n}" height="${n}" fill="#fff"/><path d="${path}" fill="#0d0a0c"/></svg>`;
-  document.getElementById("p-url").textContent = url.replace(/^https:\/\//, "");
+  // Sous le QR code : l'adresse à taper à la main, qui ouvre directement le formulaire de création de carte
+  document.getElementById("p-url").textContent = "Pas d'appareil photo ? Tapez : " + url.replace(/^https:\/\//, "") + "?creer";
   document.getElementById("print").onclick = () => window.print();
   const poster = document.getElementById("poster"), tbtn = document.getElementById("theme");
   tbtn.onclick = () => { const light = poster.classList.toggle("light"); tbtn.textContent = light ? "Version noire (comme le logo)" : "Version claire (moins d'encre)"; };

@@ -445,9 +445,26 @@ $("install").onclick = async () => { if (!installEvt) return; installEvt.prompt(
 MF.registerSW();
 
 /* ---------- Démarrage ---------- */
-const fromUrl = new URLSearchParams(location.search).get("carte");
+const params = new URLSearchParams(location.search);
+const fromUrl = params.get("carte");
+// Lien d'inscription (…/?creer) : ouvre directement le formulaire de création de carte
+const wantsCreate = params.has("creer");
 const t = (fromUrl && UUID.test(fromUrl)) ? fromUrl : store.get();
-loadSettings().finally(() => { if (t && UUID.test(t)) openCard(t); else show("v-start"); });
+loadSettings().finally(() => {
+  if (wantsCreate) {
+    tab("new"); show("v-start");
+    const saved = store.get();
+    if (saved && UUID.test(saved)) {
+      const p = document.createElement("p"); p.className = "note";
+      p.innerHTML = `Vous avez déjà une carte sur ce téléphone. <button type="button" class="btn ghost small" id="see-mine">Voir ma carte</button>`;
+      $("f-new").prepend(p);
+      $("see-mine").onclick = () => openCard(saved);
+    }
+    setTimeout(() => $("n-first").focus(), 50);
+    return;
+  }
+  if (t && UUID.test(t)) openCard(t); else show("v-start");
+});
 })();
 </script>
 </body>
